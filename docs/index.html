@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Web App Vulnerability Assessment — OWASP-mapped report</title>
+<style>
+  :root {
+    --bg: #17151a; --panel: #201d24; --panel-2: #1b181f; --line: #332e3a;
+    --ink: #efe9f2; --muted: #a79cb2; --amber: #f0a92f; --amber-dim: #2e2413;
+    --crit: #ef4444; --high: #f97316; --med: #eab308; --low: #60a5fa; --info: #8b8fa3;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.6 var(--mono); }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 38px 18px 70px; }
+  .kicker { font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--amber); font-weight: 700; }
+  h1 { font-size: clamp(23px, 3.6vw, 31px); margin: 8px 0; letter-spacing: -.02em; line-height: 1.2; }
+  .lede { color: var(--muted); margin: 0 0 22px; max-width: 66ch; font-size: 14px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+  h2 { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px; }
+  textarea {
+    width: 100%; min-height: 200px; resize: vertical; background: var(--panel-2); color: var(--ink);
+    border: 1px solid var(--line); border-radius: 8px; padding: 12px; font: 12.5px/1.65 var(--mono);
+  }
+  input { background: var(--panel-2); color: var(--ink); border: 1px solid var(--line); border-radius: 7px; padding: 8px 10px; font: 13px var(--mono); }
+  textarea:focus, input:focus, button:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+  button {
+    font: 700 13px var(--mono); cursor: pointer; border-radius: 8px; padding: 9px 14px;
+    background: var(--amber); color: #1a1408; border: 1px solid var(--amber);
+  }
+  button.ghost { background: transparent; color: var(--ink); border-color: var(--line); }
+  button:hover { filter: brightness(1.08); }
+  #scorecard { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+  .gauge { font-size: 40px; font-weight: 700; letter-spacing: -.03em; line-height: 1; }
+  .gauge small { font-size: 14px; color: var(--muted); font-weight: 400; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 99px; letter-spacing: .04em; text-transform: uppercase; }
+  .chip.critical { background: #3a1416; color: var(--crit); }
+  .chip.high { background: #351a0d; color: var(--high); }
+  .chip.medium { background: #2f2a0f; color: var(--med); }
+  .chip.low { background: #12233a; color: var(--low); }
+  .chip.info { background: #24232b; color: var(--info); }
+  .finding { border-left: 3px solid var(--line); padding: 10px 0 10px 13px; margin-bottom: 14px; }
+  .finding:last-child { margin-bottom: 0; }
+  .finding.critical { border-color: var(--crit); }
+  .finding.high { border-color: var(--high); }
+  .finding.medium { border-color: var(--med); }
+  .finding.low { border-color: var(--low); }
+  .finding.info { border-color: var(--info); }
+  .finding .top { display: flex; gap: 9px; align-items: baseline; flex-wrap: wrap; }
+  .finding .sev { font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+  .finding.critical .sev { color: var(--crit); } .finding.high .sev { color: var(--high); }
+  .finding.medium .sev { color: var(--med); } .finding.low .sev { color: var(--low); }
+  .finding.info .sev { color: var(--info); }
+  .finding .owasp { font-size: 11px; color: var(--muted); }
+  .finding .title { font-size: 14px; font-weight: 700; margin-top: 3px; }
+  .finding .ev { font-size: 12px; color: var(--muted); margin-top: 4px; word-break: break-word; }
+  .finding .fix { font-size: 12.5px; margin-top: 5px; color: #cfe8c9; }
+  .finding .fix b { color: #9fd88f; }
+  .empty { color: var(--muted); font-size: 14px; }
+  .err { color: var(--crit); font-size: 13px; margin-top: 8px; }
+  footer { margin-top: 28px; color: var(--muted); font-size: 12px; border-top: 1px solid var(--line); padding-top: 14px; }
+  code { background: #2a2531; padding: 1px 5px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kicker">Security tool 07</div>
+  <h1>What your app is telling attackers</h1>
+  <p class="lede">Paste a raw HTTP response (or load a sample) and get an OWASP-mapped report: missing headers, unsafe cookies, mixed content, leaked secrets, with a concrete fix for each. Passive only, nothing is attacked or scanned.</p>
+
+  <div class="card">
+    <h2>Raw HTTP response</h2>
+    <textarea id="raw" spellcheck="false" placeholder="HTTP/1.1 200 OK&#10;Server: nginx/1.18.0&#10;Set-Cookie: sid=abc&#10;&#10;<html>...</html>"></textarea>
+    <div class="row">
+      <label style="font-size:12px;color:var(--muted)">URL (optional)</label>
+      <input id="url" placeholder="https://your-app.example" style="min-width:260px" />
+      <button id="run">Assess</button>
+      <button class="ghost" id="s1">Load Juice Shop sample</button>
+      <button class="ghost" id="s2">Load hardened sample</button>
+    </div>
+    <div class="err" id="err"></div>
+  </div>
+
+  <div class="card">
+    <h2>Result</h2>
+    <div id="result"><div class="empty">Nothing assessed yet.</div></div>
+  </div>
+
+  <footer>
+    CLI: <code>python vascan.py https://your-app.example --json</code> · <code>python vascan.py --from-file response.txt</code><br />
+    Only assess applications you own or have written permission to test. This page never sends your input anywhere.
+  </footer>
+</div>
+<script src="vascan.js"></script>
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var SAMPLES = {
+    juice: 'HTTP/1.1 200 OK\nServer: nginx/1.18.0\nContent-Type: text/html; charset=utf-8\nX-Powered-By: Express\nSet-Cookie: token=eyJhbGciOiJIUzI1NiJ9.demo; Path=/\nSet-Cookie: language=en; Path=/\n\n<!DOCTYPE html><html><head><title>OWASP Juice Shop</title></head>\n<body>\n<form action="/rest/user/login" method="post"><input name="email"><input name="password" type="password"></form>\n<script src="http://cdn.example.com/jquery.js"><\/script>\n<script>var apiKey = "sk_live_51H8xQ2demo";<\/script>\n</body></html>',
+    hard: 'HTTP/1.1 200 OK\nServer: web\nStrict-Transport-Security: max-age=31536000; includeSubDomains\nContent-Security-Policy: default-src \'self\'; script-src \'self\' \'nonce-abc123\'; frame-ancestors \'none\'\nX-Content-Type-Options: nosniff\nReferrer-Policy: strict-origin-when-cross-origin\nPermissions-Policy: camera=(), microphone=(), geolocation=()\nSet-Cookie: token=abc; Path=/; Secure; HttpOnly; SameSite=Lax\n\n<!DOCTYPE html><html><head><title>App</title></head><body>\n<form action="/login" method="post"><input name="email" autocomplete="username"><input type="password" name="password" autocomplete="current-password"></form>\n</body></html>'
+  };
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  function render(res) {
+    var box = $("result");
+    var counts = res.counts || {};
+    var order = ["critical", "high", "medium", "low", "info"];
+    var chips = order.filter(function (k) { return counts[k]; }).map(function (k) {
+      return '<span class="chip ' + k + '">' + counts[k] + " " + k + "</span>";
+    }).join("");
+
+    var head = '<div id="scorecard"><div class="gauge">' + res.score + '<small>/100</small></div>' +
+      '<div class="chips">' + (chips || '<span class="chip info">no findings</span>') + "</div></div>";
+
+    if (!res.findings.length) {
+      box.innerHTML = head + '<p class="empty" style="margin-top:14px">No issues found by the passive checks.</p>';
+      return;
+    }
+    var body = res.findings.map(function (f) {
+      return '<div class="finding ' + esc(f.severity) + '">' +
+        '<div class="top"><span class="sev">' + esc(f.severity) + "</span>" +
+        '<span class="owasp">' + esc(VasEngine.OWASP[f.owasp] || f.owasp) + "</span></div>" +
+        '<div class="title">' + esc(f.title) + "</div>" +
+        '<div class="ev">' + esc(f.evidence) + "</div>" +
+        '<div class="fix"><b>fix:</b> ' + esc(f.fix) + "</div></div>";
+    }).join("");
+    box.innerHTML = head + '<div style="margin-top:16px">' + body + "</div>";
+  }
+
+  function run() {
+    var raw = $("raw").value;
+    if (!raw.trim()) {
+      $("err").textContent = "Paste a raw HTTP response first, or load a sample.";
+      return;
+    }
+    $("err").textContent = "";
+    try {
+      var parsed = VasEngine.parseRawResponse(raw);
+      var res = VasEngine.analyze(parsed.headers, parsed.body, $("url").value.trim());
+      render(res);
+    } catch (e) {
+      $("err").textContent = "Could not read that response: " + (e.message || e);
+    }
+  }
+
+  $("run").addEventListener("click", run);
+  $("s1").addEventListener("click", function () { $("raw").value = SAMPLES.juice; $("url").value = "https://juice.example.com"; run(); });
+  $("s2").addEventListener("click", function () { $("raw").value = SAMPLES.hard; $("url").value = "https://app.example.com"; run(); });
+  window.__vasTest = { run: run, render: render };
+})();
+</script>
+</body>
+</html>
