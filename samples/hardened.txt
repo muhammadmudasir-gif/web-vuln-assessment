@@ -1,0 +1,12 @@
+HTTP/1.1 200 OK
+Server: web
+Strict-Transport-Security: max-age=31536000; includeSubDomains
+Content-Security-Policy: default-src 'self'; script-src 'self' 'nonce-abc123'; frame-ancestors 'none'
+X-Content-Type-Options: nosniff
+Referrer-Policy: strict-origin-when-cross-origin
+Permissions-Policy: camera=(), microphone=(), geolocation=()
+Set-Cookie: token=abc; Path=/; Secure; HttpOnly; SameSite=Lax
+
+<!DOCTYPE html><html><head><title>App</title></head><body>
+<form action="/login" method="post"><input name="email" autocomplete="username"><input type="password" name="password" autocomplete="current-password"></form>
+</body></html>
